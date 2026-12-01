@@ -1,0 +1,18 @@
+# Operaton Spring Boot configuration. This example is a plain Spring application and does not
+# read this file; it is here so that the migration of Spring Boot configuration files is exercised.
+operaton:
+  bpm:
+    admin-user:
+      id: ${OPERATON_BPM_ADMIN_USER_ID:demo}
+      password: ${OPERATON_BPM_ADMIN_USER_PASSWORD:demo}
+    generic-properties:
+      properties:
+        enforce-history-time-to-live: true
+    job-execution:
+      enabled: false
+
+operaton.bpm.metrics.enabled: false
+
+logging:
+  level:
+    org.operaton.bpm.engine: INFO
