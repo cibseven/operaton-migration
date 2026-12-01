@@ -68,6 +68,7 @@ and everything that has no counterpart.
 | b) | Maven coordinates of 95 Operaton modules (managed and plain dependencies): `org.operaton.*` -> `org.cibseven.*`, `operaton-*` -> `cibseven-*`, with the exceptions below | 190 |
 | c) | Constants `OPERATON_*` -> `CAMUNDA_*` (`ReplaceConstantWithAnotherConstant`) | 164 |
 | d) | Methods with `Operaton`/`operaton` in their name -> `Camunda`/`camunda` (`ChangeMethodName`, `matchOverrides: true`) | 339 |
+| d) | Methods that Operaton renamed and still has, deprecated, under their CIB seven name: `copy()` -> `clone()` (`ModelInstance` and its BPMN, CMMN and DMN subtypes), `Font.setUnderline` -> `SetUnderline`, `ParseException.getResourceReports()` -> `getResorceReports()`, `HalResource.getLinks()` -> `get_links()`, `HalResource.getEmbedded()` -> `get_embedded()` | 8 |
 | e) | Types `OperatonX` -> `CamundaX`, package segment `operaton` -> `cibseven` (`ChangeType`) | 151 |
 | f) | Packages: 6 renamed packages first, then `org.operaton` -> `org.cibseven` (recursive) | 7 |
 | g) | Text: BPMN/DMN/CMMN namespaces and prefixes, renamed types and `org.operaton` in XML, YAML, properties, service and model files, `operaton.bpm` -> `camunda.bpm` in Spring Boot configuration | 165 |
@@ -206,10 +207,9 @@ counterpart in CIB seven 3.0.0:
 - 100 public types, mostly the Webapps and webapp-neo plugin APIs, the health API
   (`org.operaton.bpm.engine.health`, `OperatonBpmHealthServiceConfiguration`), the model factory SPIs
   (`BpmnFactory`, `CmmnFactory`, `DmnFactory` and their parser factories) and Spring Boot webapp filters,
-- 56 methods of types that exist in both, among them `jobExecutorAcquireWithSkipLocked`. For four of them
-  Operaton still has the CIB seven name as a deprecated alias, which you can call before migrating:
-  `ModelInstance.copy()` (CIB seven: `clone()`), `Font.setUnderline` (`SetUnderline`),
-  `ParseException.getResourceReports` (`getResorceReports`) and `HalResource.getLinks` (`get_links`),
+- 68 methods of types that exist in both, compared by name and number of parameters, among them
+  `jobExecutorAcquireWithSkipLocked`, the webapp properties and changed parameter lists of Spring Boot
+  configuration beans,
 - 8 Operaton-named types, 4 Operaton-named methods and 2 `OPERATON_*` constants, and 16 service loader files
   whose interface does not exist in CIB seven or is test-only.
 

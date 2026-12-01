@@ -2826,6 +2826,40 @@ recipeList:
       newMethodName: setCamundaWriteable
       matchOverrides: true
 
+  ## d) Methods that Operaton renamed and still has, deprecated, under their CIB seven name (8)
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: "org.operaton.bpm.engine.ParseException getResourceReports()"
+      newMethodName: getResorceReports
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: "org.operaton.bpm.engine.rest.hal.HalResource getEmbedded()"
+      newMethodName: get_embedded
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: "org.operaton.bpm.engine.rest.hal.HalResource getLinks()"
+      newMethodName: get_links
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: "org.operaton.bpm.model.bpmn.BpmnModelInstance copy()"
+      newMethodName: clone
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: "org.operaton.bpm.model.bpmn.instance.dc.Font setUnderline(..)"
+      newMethodName: SetUnderline
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: "org.operaton.bpm.model.cmmn.CmmnModelInstance copy()"
+      newMethodName: clone
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: "org.operaton.bpm.model.dmn.DmnModelInstance copy()"
+      newMethodName: clone
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: "org.operaton.bpm.model.xml.ModelInstance copy()"
+      newMethodName: clone
+      matchOverrides: true
+
   ## e) Types Operaton* -> Camunda* (151)
   - org.openrewrite.java.ChangeType:
       oldFullyQualifiedTypeName: org.operaton.bpm.engine.cdi.compat.OperatonTaskForm

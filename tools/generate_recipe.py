@@ -228,6 +228,8 @@ class JavaType:
         self.path = path
         self.fields = set()
         self.methods = set()
+        self.arities = {}         # method name -> set of parameter counts
+        self.deprecated = set()   # (method name, parameter count) annotated with @Deprecated
 
     @property
     def fqn(self):
@@ -352,6 +354,67 @@ def _members(flat, kind, simple_name):
     return fields, methods
 
 
+FULL_ANNOTATION = re.compile(r"@\s*([\w$.]+)(?:\s*\((?:[^()]|\([^()]*\))*\))?")
+
+
+def _member_text(text, start, end):
+    """Member-level text of a type body with nested blocks replaced by \\0; parentheses keep their content.
+
+    Braces and semicolons inside parentheses (annotation arrays, lambdas in initializers) are blanked.
+    """
+    out, depth, pdepth = [], 0, 0
+    for i in range(start, end):
+        c = text[i]
+        if depth == 0 and c == "(":
+            pdepth += 1
+        elif depth == 0 and c == ")":
+            pdepth -= 1
+        if depth == 0 and pdepth > 0:
+            out.append(" " if c in "{};" else c)
+        elif c == "{":
+            if depth == 0:
+                out.append("\0")
+            depth += 1
+        elif c == "}":
+            depth -= 1
+        elif depth == 0:
+            out.append(c)
+    return "".join(out)
+
+
+def _arity(params):
+    params = params.strip()
+    if not params:
+        return 0
+    count, depth = 1, 0
+    for c in params:
+        if c == "<":
+            depth += 1
+        elif c == ">":
+            depth -= 1
+        elif c == "," and depth == 0:
+            count += 1
+    return count
+
+
+def _signatures(member_text, simple_name):
+    """(name, parameter count, deprecated) of the methods declared in a type body."""
+    found = []
+    for segment in re.split(r"[;\0]", member_text):
+        names = [m.group(1).rsplit(".", 1)[-1] for m in FULL_ANNOTATION.finditer(segment)]
+        segment = FULL_ANNOTATION.sub(" ", segment).strip()
+        if re.search(r"(?<![\w$])(class|interface|enum|record)\s", segment):
+            continue
+        m = re.search(r"([A-Za-z_$][\w$]*)\s*\(([^()]*)\)", segment)
+        if not m or "=" in segment[:m.start()]:
+            continue
+        before = segment[:m.start()].rstrip()
+        if before and (before[-1].isalnum() or before[-1] in "_$>]") \
+                and not re.search(r"(?<![\w$])new$", before) and m.group(1) != simple_name:
+            found.append((m.group(1), _arity(m.group(2)), "Deprecated" in names))
+    return found
+
+
 def parse_java(path):
     with open(path, encoding="utf-8", errors="replace") as fh:
         text = strip_comments_and_literals(fh.read())
@@ -397,6 +460,10 @@ def parse_java(path):
         jt = JavaType(package, qualified, kind, public, path)
         flat = _flatten_body(text, body_open + 1, body_close)
         jt.fields, jt.methods = _members(flat, kind, name)
+        for method, arity, deprecated in _signatures(_member_text(text, body_open + 1, body_close), name):
+            jt.arities.setdefault(method, set()).add(arity)
+            if deprecated:
+                jt.deprecated.add((method, arity))
         by_open[body_open] = jt
         types.append(jt)
     return types
@@ -539,20 +606,29 @@ def analyse(operaton_root, cibseven_root):
             continue
         operaton_only.append((jt, sorted(c7_by_simple.get(map_type_name(jt.simple_name), []))))
 
-    # methods of mapped public API types without a counterpart (same name after Operaton -> Camunda)
+    # d) methods that Operaton renamed and still has, deprecated, under their CIB seven name ---------
+    alias_renames = find_alias_renames(op_index, c7_index)
+    renamed_signatures = {(jt.fqn, m, a) for jt, m, a, _ in alias_renames}
+
+    # methods of mapped public API types without a counterpart (same name after Operaton -> Camunda
+    # and same number of parameters), apart from the ones renamed above
     method_gaps = []
     for fqn, jt in sorted(op_index.items()):
-        if not jt.public or re.search(r"(^|\.)impl(\.|$)", jt.package):
+        if not is_public_api(jt):
             continue
         target = c7_index.get(map_fqn(jt))
         if target is None:
             continue
-        missing = sorted(m for m in jt.methods
-                         if m not in OBJECT_METHODS and map_member_name(m) not in target.methods)
+        missing = []
+        for method, arities in sorted(jt.arities.items()):
+            if method in OBJECT_METHODS:
+                continue
+            for arity in sorted(arities):
+                if arity not in target.arities.get(map_member_name(method), ()) \
+                        and (jt.fqn, method, arity) not in renamed_signatures:
+                    missing.append((method, arity))
         if missing:
-            aliases = deprecated_aliases(jt.path)
-            method_gaps.append((jt, [(m, pick_aliases(m, [a for a in aliases.get(m, ()) if a in target.methods]))
-                                     for m in missing]))
+            method_gaps.append((jt, missing))
 
     # g) SPI files ------------------------------------------------------------
     spi_names = set()
@@ -611,6 +687,7 @@ def analyse(operaton_root, cibseven_root):
         "subpackages": renamed_packages,
         "operaton_only": operaton_only,
         "method_gaps": method_gaps,
+        "alias_renames": alias_renames,
         "spi": spi,
         "unmapped_spi": unmapped_spi,
         "namespaces": namespaces,
@@ -638,10 +715,53 @@ def deprecated_aliases(path):
     return aliases
 
 
-def pick_aliases(method, aliases):
-    """Several deprecated methods may point to the same one; prefer the one that only differs in spelling."""
-    close = [a for a in aliases if a.replace("_", "").lower() == method.lower()]
-    return sorted(close or aliases)
+def is_public_api(java_type):
+    return java_type.public and not re.search(r"(^|\.)impl(\.|$)", java_type.package)
+
+
+def _spelling(name):
+    return name.replace("_", "").lower()
+
+
+def find_alias_renames(op_index, c7_index):
+    """Methods M that Operaton renamed from D, keeping D as a deprecated alias, where CIB seven only has D.
+
+    D counts as the old name of M when Operaton's javadoc of D says to use M instead, or when D and M differ
+    only in case and underscores (get_links/getLinks). Both need the same number of parameters; a name that
+    differs only in spelling wins over the javadoc, which is not always right. Returns
+    [(operaton type, M, parameter count, D)].
+    """
+    renames = []
+    for fqn, jt in sorted(op_index.items()):
+        if not is_public_api(jt):
+            continue
+        target = c7_index.get(map_fqn(jt))
+        if target is None:
+            continue
+        links = deprecated_aliases(jt.path)
+        best = {}
+        for old, arity in sorted(jt.deprecated):
+            if arity not in target.arities.get(old, ()):
+                continue
+            for new, arities in sorted(jt.arities.items()):
+                if new == old or arity not in arities or (new, arity) in jt.deprecated:
+                    continue
+                if arity in target.arities.get(map_member_name(new), ()):
+                    continue
+                if _spelling(new) == _spelling(old):
+                    rank = 0
+                elif old in links.get(new, ()):
+                    rank = 1
+                else:
+                    continue
+                if (new, arity) not in best or rank < best[(new, arity)][0]:
+                    best[(new, arity)] = (rank, old)
+        for (new, arity), (_, old) in sorted(best.items()):
+            if arity > 0 and len(jt.arities[new]) > 1:
+                raise SystemExit("%s.%s is overloaded; a method pattern with (..) would rename every overload"
+                                 % (jt.fqn, new))
+            renames.append((jt, new, arity, old))
+    return renames
 
 
 def find_renamed_packages(op_index, c7_index):
@@ -769,6 +889,15 @@ def generate_yaml(result, version, operaton_tag, cibseven_tag):
         w("  - org.openrewrite.java.ChangeMethodName:")
         w("      methodPattern: %s" % q("org.operaton..* %s(..)" % old))
         w("      newMethodName: %s" % new)
+        w("      matchOverrides: true")
+
+    w("")
+    w("  ## d) Methods that Operaton renamed and still has, deprecated, under their CIB seven name (%d)"
+      % len(result["alias_renames"]))
+    for jt, new, arity, old in result["alias_renames"]:
+        w("  - org.openrewrite.java.ChangeMethodName:")
+        w("      methodPattern: %s" % q("%s %s(%s)" % (rewrite_fqn(jt), new, "" if arity == 0 else "..")))
+        w("      newMethodName: %s" % old)
         w("      matchOverrides: true")
 
     # e) types
@@ -972,17 +1101,29 @@ def generate_report(result, version, operaton_tag, cibseven_tag, yaml_text):
             w("- `%s`%s" % (jt.fqn, hint))
         w("")
 
+    w("## d) Methods renamed back to their CIB seven name")
+    w("")
+    w("Operaton renamed these methods and still has the old name, deprecated; CIB seven only has the old name.")
+    w("The recipe renames calls back (step d).")
+    w("")
+    w("| Operaton type | Operaton method | CIB seven method |")
+    w("|---|---|---|")
+    for jt, new, arity, old in result["alias_renames"]:
+        args = "" if arity == 0 else "%d parameter%s" % (arity, "" if arity == 1 else "s")
+        w("| `%s` | `%s(%s)` | `%s(%s)` |" % (jt.fqn, new, args, old, args))
+    w("")
+
     w("## Methods without a counterpart")
     w("")
     w("Methods declared by public API types (outside `impl` packages) that exist in both products, but that")
-    w("have no method of the same name (after `Operaton` -> `Camunda`) in the CIB seven type. Where Operaton")
-    w("still has the CIB seven name as a deprecated alias, it is given: call that one instead.")
+    w("have no method of the same name (after `Operaton` -> `Camunda`) and the same number of parameters in the")
+    w("CIB seven type. Code that calls them has to be changed by hand.")
     w("")
-    w("| Operaton type | Method | CIB seven name |")
+    w("| Operaton type | Method | Parameters |")
     w("|---|---|---|")
     for jt, missing in result["method_gaps"]:
-        for method, aliases in missing:
-            w("| `%s` | `%s` | %s |" % (jt.fqn, method, ", ".join("`%s`" % a for a in aliases) or "none"))
+        for method, arity in missing:
+            w("| `%s` | `%s` | %d |" % (jt.fqn, method, arity))
     w("")
 
     w("## g) Service loader (SPI) files")

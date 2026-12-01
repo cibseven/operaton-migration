@@ -14,12 +14,12 @@ Operaton 2.2.2 -> CIB seven 3.0.0. Recipe entries per section and recipe type:
 | b | `ChangeManagedDependencyGroupIdAndArtifactId` | 95 |
 | b | `ChangeDependencyGroupIdAndArtifactId` | 95 |
 | c | `ReplaceConstantWithAnotherConstant` | 164 |
-| d | `ChangeMethodName` | 339 |
+| d | `ChangeMethodName` | 347 |
 | e | `ChangeType` | 151 |
 | f | `ChangePackage` | 7 |
 | g | `FindAndReplace` | 165 |
 | g | `RenameFile` | 10 |
-| | **total** | **1030** |
+| | **total** | **1038** |
 
 ## b) Maven coordinates
 
@@ -328,70 +328,98 @@ Code that uses them has to be rewritten by hand.
 - `org.operaton.commons.utils.CollectionUtil` (same simple name in CIB seven: `org.cibseven.bpm.engine.impl.util.CollectionUtil`)
 - `org.operaton.commons.utils.ServiceLoaderUtil`
 
+## d) Methods renamed back to their CIB seven name
+
+Operaton renamed these methods and still has the old name, deprecated; CIB seven only has the old name.
+The recipe renames calls back (step d).
+
+| Operaton type | Operaton method | CIB seven method |
+|---|---|---|
+| `org.operaton.bpm.engine.ParseException` | `getResourceReports()` | `getResorceReports()` |
+| `org.operaton.bpm.engine.rest.hal.HalResource` | `getEmbedded()` | `get_embedded()` |
+| `org.operaton.bpm.engine.rest.hal.HalResource` | `getLinks()` | `get_links()` |
+| `org.operaton.bpm.model.bpmn.BpmnModelInstance` | `copy()` | `clone()` |
+| `org.operaton.bpm.model.bpmn.instance.dc.Font` | `setUnderline(1 parameter)` | `SetUnderline(1 parameter)` |
+| `org.operaton.bpm.model.cmmn.CmmnModelInstance` | `copy()` | `clone()` |
+| `org.operaton.bpm.model.dmn.DmnModelInstance` | `copy()` | `clone()` |
+| `org.operaton.bpm.model.xml.ModelInstance` | `copy()` | `clone()` |
+
 ## Methods without a counterpart
 
 Methods declared by public API types (outside `impl` packages) that exist in both products, but that
-have no method of the same name (after `Operaton` -> `Camunda`) in the CIB seven type. Where Operaton
-still has the CIB seven name as a deprecated alias, it is given: call that one instead.
+have no method of the same name (after `Operaton` -> `Camunda`) and the same number of parameters in the
+CIB seven type. Code that calls them has to be changed by hand.
 
-| Operaton type | Method | CIB seven name |
+| Operaton type | Method | Parameters |
 |---|---|---|
-| `org.operaton.bpm.engine.ParseException` | `getResourceReports` | `getResorceReports` |
-| `org.operaton.bpm.engine.ProcessEngineConfiguration` | `isJobExecutorAcquireWithSkipLocked` | none |
-| `org.operaton.bpm.engine.ProcessEngineConfiguration` | `setJobExecutorAcquireWithSkipLocked` | none |
-| `org.operaton.bpm.engine.ProcessEngines` | `getResources` | none |
-| `org.operaton.bpm.engine.ProcessEngines` | `handleGetResourcesException` | none |
-| `org.operaton.bpm.engine.ProcessEngines` | `isRegisteredProcessEngine` | none |
-| `org.operaton.bpm.engine.rest.dto.ProblemDto` | `getElementIds` | none |
-| `org.operaton.bpm.engine.rest.dto.ProblemDto` | `setElementIds` | none |
-| `org.operaton.bpm.engine.rest.dto.VariableValueDto` | `createFromFileValueType` | none |
-| `org.operaton.bpm.engine.rest.dto.VariableValueDto` | `createFromPrimitiveValueType` | none |
-| `org.operaton.bpm.engine.rest.dto.VariableValueDto` | `createFromSerializableValueType` | none |
-| `org.operaton.bpm.engine.rest.hal.HalResource` | `getLinks` | `get_links` |
-| `org.operaton.bpm.engine.rest.mapper.JacksonConfigurator` | `getDateFormatString` | none |
-| `org.operaton.bpm.engine.spring.SpringTransactionsProcessEngineConfiguration` | `determineResourceName` | none |
-| `org.operaton.bpm.engine.spring.SpringTransactionsProcessEngineConfiguration` | `resourceIsAnArchive` | none |
-| `org.operaton.bpm.engine.spring.SpringTransactionsProcessEngineConfiguration` | `tryAddInputStream` | none |
-| `org.operaton.bpm.engine.spring.components.aop.ProcessStartingMethodInterceptor` | `shouldReturnFutureWithProcessInstance` | none |
-| `org.operaton.bpm.model.bpmn.BpmnModelInstance` | `copy` | `clone` |
-| `org.operaton.bpm.model.bpmn.instance.dc.Font` | `setUnderline` | `SetUnderline` |
-| `org.operaton.bpm.model.cmmn.CmmnModelInstance` | `copy` | `clone` |
-| `org.operaton.bpm.model.dmn.DmnModelInstance` | `copy` | `clone` |
-| `org.operaton.bpm.model.xml.ModelInstance` | `copy` | `clone` |
-| `org.operaton.bpm.spring.boot.starter.property.OperatonBpmProperties` | `getJobExecutorAcquireWithSkipLocked` | none |
-| `org.operaton.bpm.spring.boot.starter.property.OperatonBpmProperties` | `setJobExecutorAcquireWithSkipLocked` | none |
-| `org.operaton.bpm.spring.boot.starter.property.WebappProperty` | `getAuth` | none |
-| `org.operaton.bpm.spring.boot.starter.property.WebappProperty` | `getCsrf` | none |
-| `org.operaton.bpm.spring.boot.starter.property.WebappProperty` | `getHeaderSecurity` | none |
-| `org.operaton.bpm.spring.boot.starter.property.WebappProperty` | `getNeo` | none |
-| `org.operaton.bpm.spring.boot.starter.property.WebappProperty` | `getSecurityConfigFile` | none |
-| `org.operaton.bpm.spring.boot.starter.property.WebappProperty` | `getSessionCookie` | none |
-| `org.operaton.bpm.spring.boot.starter.property.WebappProperty` | `setAuth` | none |
-| `org.operaton.bpm.spring.boot.starter.property.WebappProperty` | `setCsrf` | none |
-| `org.operaton.bpm.spring.boot.starter.property.WebappProperty` | `setHeaderSecurity` | none |
-| `org.operaton.bpm.spring.boot.starter.property.WebappProperty` | `setNeo` | none |
-| `org.operaton.bpm.spring.boot.starter.property.WebappProperty` | `setSecurityConfigFile` | none |
-| `org.operaton.bpm.spring.boot.starter.property.WebappProperty` | `setSessionCookie` | none |
-| `org.operaton.bpm.spring.boot.starter.security.oauth2.OAuth2Properties` | `getSsoLogout` | none |
-| `org.operaton.bpm.spring.boot.starter.security.oauth2.OAuth2Properties` | `setSsoLogout` | none |
-| `org.operaton.bpm.spring.boot.starter.security.oauth2.OperatonBpmSpringSecurityDisableAutoConfiguration` | `filterChainPermitAll` | none |
-| `org.operaton.bpm.spring.boot.starter.util.SpringBootProcessEngineLogger` | `ignoringInvalidDefaultSerializationFormat` | none |
-| `org.operaton.bpm.spring.boot.starter.util.SpringBootProcessEngineLogger` | `ignoringInvalidProcessEngineName` | none |
-| `org.operaton.bpm.spring.boot.starter.util.SpringBootProcessEngineLogger` | `registerCustomHistoryEventHandler` | none |
-| `org.operaton.bpm.spring.boot.starter.util.SpringBootProcessEngineLogger` | `registerCustomJobHandler` | none |
-| `org.operaton.bpm.spring.boot.starter.webapp.OperatonBpmWebappAutoConfiguration` | `faviconResourceResolver` | none |
-| `org.operaton.bpm.spring.boot.starter.webapp.OperatonBpmWebappAutoConfiguration` | `lazyInitRegistration` | none |
-| `org.operaton.bpm.spring.boot.starter.webapp.OperatonBpmWebappAutoConfiguration` | `operatonBpmWebappInitializer` | none |
-| `org.operaton.bpm.spring.boot.starter.webapp.OperatonBpmWebappAutoConfiguration` | `resourceLoaderDependingInitHook` | none |
-| `org.operaton.bpm.spring.boot.starter.webapp.OperatonBpmWebappAutoConfiguration` | `sessionCookiePathFilter` | none |
-| `org.operaton.bpm.spring.boot.starter.webapp.OperatonBpmWebappAutoConfiguration` | `webappsFrontendHealthContributor` | none |
-| `org.operaton.bpm.spring.boot.starter.webapp.filter.AppendTrailingSlashFilter` | `isLocalPath` | none |
-| `org.operaton.commons.logging.BaseLogger` | `isTraceEnabled` | none |
-| `org.operaton.commons.logging.BaseLogger` | `sanitize` | none |
-| `org.operaton.commons.logging.BaseLogger` | `sanitizeParameters` | none |
-| `org.operaton.commons.testing.ProcessEngineLoggingRule` | `finished` | none |
-| `org.operaton.commons.testing.ProcessEngineLoggingRule` | `starting` | none |
-| `org.operaton.commons.utils.StringUtil` | `sanitize` | none |
+| `org.operaton.bpm.engine.ProcessEngineConfiguration` | `isJobExecutorAcquireWithSkipLocked` | 0 |
+| `org.operaton.bpm.engine.ProcessEngineConfiguration` | `setJobExecutorAcquireWithSkipLocked` | 1 |
+| `org.operaton.bpm.engine.ProcessEngines` | `getResources` | 4 |
+| `org.operaton.bpm.engine.ProcessEngines` | `handleGetResourcesException` | 4 |
+| `org.operaton.bpm.engine.ProcessEngines` | `isRegisteredProcessEngine` | 1 |
+| `org.operaton.bpm.engine.rest.dto.ProblemDto` | `getElementIds` | 0 |
+| `org.operaton.bpm.engine.rest.dto.ProblemDto` | `setElementIds` | 1 |
+| `org.operaton.bpm.engine.rest.dto.VariableValueDto` | `createFromFileValueType` | 1 |
+| `org.operaton.bpm.engine.rest.dto.VariableValueDto` | `createFromPrimitiveValueType` | 3 |
+| `org.operaton.bpm.engine.rest.dto.VariableValueDto` | `createFromSerializableValueType` | 1 |
+| `org.operaton.bpm.engine.rest.mapper.JacksonConfigurator` | `configureObjectMapper` | 1 |
+| `org.operaton.bpm.engine.rest.mapper.JacksonConfigurator` | `getDateFormatString` | 0 |
+| `org.operaton.bpm.engine.spring.SpringTransactionsProcessEngineConfiguration` | `determineResourceName` | 1 |
+| `org.operaton.bpm.engine.spring.SpringTransactionsProcessEngineConfiguration` | `resourceIsAnArchive` | 1 |
+| `org.operaton.bpm.engine.spring.SpringTransactionsProcessEngineConfiguration` | `tryAddInputStream` | 3 |
+| `org.operaton.bpm.engine.spring.components.aop.ProcessStartingMethodInterceptor` | `shouldReturnFutureWithProcessInstance` | 3 |
+| `org.operaton.bpm.engine.spring.components.aop.ProcessStartingMethodInterceptor` | `shouldReturnProcessInstance` | 2 |
+| `org.operaton.bpm.run.OperatonBpmRunConfiguration` | `operatonDeploymentConfiguration` | 2 |
+| `org.operaton.bpm.run.utils.OperatonBpmRunLogger` | `pluginPropertyNotFound` | 2 |
+| `org.operaton.bpm.spring.boot.starter.OperatonBpmActuatorConfiguration` | `processEngineHealthIndicator` | 2 |
+| `org.operaton.bpm.spring.boot.starter.OperatonBpmConfiguration` | `createAdminUserConfiguration` | 1 |
+| `org.operaton.bpm.spring.boot.starter.OperatonBpmConfiguration` | `createFilterConfiguration` | 1 |
+| `org.operaton.bpm.spring.boot.starter.OperatonBpmConfiguration` | `failedJobConfiguration` | 1 |
+| `org.operaton.bpm.spring.boot.starter.OperatonBpmConfiguration` | `genericPropertiesConfiguration` | 1 |
+| `org.operaton.bpm.spring.boot.starter.OperatonBpmConfiguration` | `historyLevelAutoHandlingConfiguration` | 2 |
+| `org.operaton.bpm.spring.boot.starter.OperatonBpmConfiguration` | `operatonAuthorizationConfiguration` | 1 |
+| `org.operaton.bpm.spring.boot.starter.OperatonBpmConfiguration` | `operatonDatasourceConfiguration` | 5 |
+| `org.operaton.bpm.spring.boot.starter.OperatonBpmConfiguration` | `operatonDeploymentConfiguration` | 1 |
+| `org.operaton.bpm.spring.boot.starter.OperatonBpmConfiguration` | `operatonHistoryConfiguration` | 1 |
+| `org.operaton.bpm.spring.boot.starter.OperatonBpmConfiguration` | `operatonIntegrationDeterminator` | 1 |
+| `org.operaton.bpm.spring.boot.starter.OperatonBpmConfiguration` | `operatonJobConfiguration` | 2 |
+| `org.operaton.bpm.spring.boot.starter.OperatonBpmConfiguration` | `operatonMetricsConfiguration` | 1 |
+| `org.operaton.bpm.spring.boot.starter.OperatonBpmConfiguration` | `operatonProcessEngineConfiguration` | 2 |
+| `org.operaton.bpm.spring.boot.starter.property.OperatonBpmProperties` | `getJobExecutorAcquireWithSkipLocked` | 0 |
+| `org.operaton.bpm.spring.boot.starter.property.OperatonBpmProperties` | `setJobExecutorAcquireWithSkipLocked` | 1 |
+| `org.operaton.bpm.spring.boot.starter.property.WebappProperty` | `getAuth` | 0 |
+| `org.operaton.bpm.spring.boot.starter.property.WebappProperty` | `getCsrf` | 0 |
+| `org.operaton.bpm.spring.boot.starter.property.WebappProperty` | `getHeaderSecurity` | 0 |
+| `org.operaton.bpm.spring.boot.starter.property.WebappProperty` | `getNeo` | 0 |
+| `org.operaton.bpm.spring.boot.starter.property.WebappProperty` | `getSecurityConfigFile` | 0 |
+| `org.operaton.bpm.spring.boot.starter.property.WebappProperty` | `getSessionCookie` | 0 |
+| `org.operaton.bpm.spring.boot.starter.property.WebappProperty` | `setAuth` | 1 |
+| `org.operaton.bpm.spring.boot.starter.property.WebappProperty` | `setCsrf` | 1 |
+| `org.operaton.bpm.spring.boot.starter.property.WebappProperty` | `setHeaderSecurity` | 1 |
+| `org.operaton.bpm.spring.boot.starter.property.WebappProperty` | `setNeo` | 1 |
+| `org.operaton.bpm.spring.boot.starter.property.WebappProperty` | `setSecurityConfigFile` | 1 |
+| `org.operaton.bpm.spring.boot.starter.property.WebappProperty` | `setSessionCookie` | 1 |
+| `org.operaton.bpm.spring.boot.starter.security.oauth2.OAuth2Properties` | `getSsoLogout` | 0 |
+| `org.operaton.bpm.spring.boot.starter.security.oauth2.OAuth2Properties` | `setSsoLogout` | 1 |
+| `org.operaton.bpm.spring.boot.starter.security.oauth2.OperatonBpmSpringSecurityDisableAutoConfiguration` | `filterChainPermitAll` | 1 |
+| `org.operaton.bpm.spring.boot.starter.util.SpringBootProcessEngineLogger` | `exceptionDuringBinding` | 2 |
+| `org.operaton.bpm.spring.boot.starter.util.SpringBootProcessEngineLogger` | `ignoringInvalidDefaultSerializationFormat` | 1 |
+| `org.operaton.bpm.spring.boot.starter.util.SpringBootProcessEngineLogger` | `ignoringInvalidProcessEngineName` | 1 |
+| `org.operaton.bpm.spring.boot.starter.util.SpringBootProcessEngineLogger` | `registerCustomHistoryEventHandler` | 1 |
+| `org.operaton.bpm.spring.boot.starter.util.SpringBootProcessEngineLogger` | `registerCustomJobHandler` | 1 |
+| `org.operaton.bpm.spring.boot.starter.webapp.OperatonBpmWebappAutoConfiguration` | `faviconResourceResolver` | 0 |
+| `org.operaton.bpm.spring.boot.starter.webapp.OperatonBpmWebappAutoConfiguration` | `lazyInitRegistration` | 0 |
+| `org.operaton.bpm.spring.boot.starter.webapp.OperatonBpmWebappAutoConfiguration` | `operatonBpmWebappInitializer` | 0 |
+| `org.operaton.bpm.spring.boot.starter.webapp.OperatonBpmWebappAutoConfiguration` | `resourceLoaderDependingInitHook` | 0 |
+| `org.operaton.bpm.spring.boot.starter.webapp.OperatonBpmWebappAutoConfiguration` | `sessionCookiePathFilter` | 2 |
+| `org.operaton.bpm.spring.boot.starter.webapp.OperatonBpmWebappAutoConfiguration` | `webappsFrontendHealthContributor` | 0 |
+| `org.operaton.bpm.spring.boot.starter.webapp.filter.AppendTrailingSlashFilter` | `isLocalPath` | 1 |
+| `org.operaton.commons.logging.BaseLogger` | `isTraceEnabled` | 0 |
+| `org.operaton.commons.logging.BaseLogger` | `sanitize` | 1 |
+| `org.operaton.commons.logging.BaseLogger` | `sanitizeParameters` | 1 |
+| `org.operaton.commons.testing.ProcessEngineLoggingRule` | `finished` | 1 |
+| `org.operaton.commons.testing.ProcessEngineLoggingRule` | `starting` | 1 |
+| `org.operaton.commons.utils.StringUtil` | `sanitize` | 1 |
 
 ## g) Service loader (SPI) files
 
